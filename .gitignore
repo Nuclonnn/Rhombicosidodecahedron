@@ -1,0 +1,30 @@
+# Зависимости и сборки
+node_modules/
+dist/
+build/
+
+# Переменные окружения и секреты
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Логи и кэш
+*.log
+npm-debug.log*
+.eslintcache
+
+# Тесты и отчёты
+coverage/
+playwright-report/
+test-results/
+
+# Загруженные локально файлы пользователей
+server/uploads/
+
+# Редакторы и ОС
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
