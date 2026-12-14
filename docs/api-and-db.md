@@ -18,6 +18,18 @@
 }
 ```
 
+### Коды ошибок API
+
+| HTTP | Код | Когда возвращается |
+| --- | --- | --- |
+| `400` | `VALIDATION_ERROR` | Неверные поля запроса, пустая корзина, запрещённый формат или размер файла |
+| `401` | `UNAUTHORIZED` | Нет действующей сессии для защищённого маршрута |
+| `401` | `INVALID_CREDENTIALS` | Почта уже зарегистрирована, но введён неверный пароль |
+| `403` | `FORBIDDEN` | Недостаточно прав роли (`CUSTOMER` пытается открыть `/api/staff/*` или `MANAGER` меняет товары) |
+| `404` | `NOT_FOUND` | Маршрут или запрашиваемая запись не найдены |
+| `409` | `CONFLICT` | Нарушение уникальности или недопустимый переход статуса (например, повторный отзыв) |
+| `409` | `INSUFFICIENT_STOCK` | Не хватает остатка по одному из вариантов при оформлении заказа (в `details` передаются `variantId` и `available`) |
+
 ## 2. Маршруты API
 
 ### Служебные и авторизация
@@ -25,7 +37,7 @@
 | Метод и путь | Доступ | Назначение |
 | --- | --- | --- |
 | `GET /api/health` | Все | Проверка доступности сервера (`{ "status": "ok" }`) |
-| `POST /api/auth/enter` | Все | Единый вход или регистрация по `{ email, password, guestFavourites? }`. Если почты нет — создаёт аккаунт; если есть — проверяет пароль. Привязывает старые гостевые заказы и кастомные заявки с этой почтой и переносит избранное без дублей |
+| `POST /api/auth/enter` | Все | Единый вход или регистрация по `{ email, password, guestFavourites? }` (почта нормализуется, пароль от 6 символов). При неверном пароле — `401 INVALID_CREDENTIALS`. При успехе привязывает гостевые заказы/заявки, переносит избранное и возвращает `{ user, migrated: { orders, customRequests, favourites } }` |
 | `GET /api/auth/me` | Вошедшие | Возвращает текущего пользователя (`id`, `email`, `name`, `role`) |
 | `POST /api/auth/logout` | Вошедшие | Очищает cookie сессии |
 
@@ -46,9 +58,9 @@
 | `GET /api/favourites` | Вошедшие | Список `productId` в избранном |
 | `POST /api/favourites/:productId` | Вошедшие | Добавить модель в избранное |
 | `DELETE /api/favourites/:productId` | Вошедшие | Убрать модель из избранного |
-| `POST /api/orders` | Гость и вошедшие | Оформление заказа (`contactEmail`, `customerName`, `phone`, `deliveryMethodCode`, `deliveryAddress?`, `items`). В одной транзакции проверяет и уменьшает остаток `stock`; итоговая сумма считается из позиций и тарифа доставки |
+| `POST /api/orders` | Гость и вошедшие | Оформление заказа (`contactEmail`, `customerName`, `phone`, `deliveryMethodCode`, `deliveryAddress?`, `items`). Цены и доставка берутся из БД; в одной транзакции проверяется и списывается остаток `stock` |
 | `GET /api/orders/my` | Вошедшие | Заказы текущего пользователя (включая привязанные гостевые) с вычисленным `totalRub` |
-| `POST /api/custom-requests` | Гость и вошедшие | Отправка заявки на печать/моделирование (файл `.stl/.obj/.3mf/.zip` или ссылка, описание, `contactEmail`) |
+| `POST /api/custom-requests` | Гость и вошедшие | Отправка заявки на печать/моделирование (файл `.stl/.obj/.3mf/.zip` до 20 МБ или ссылка, описание, `contactEmail`) |
 | `GET /api/custom-requests/my` | Вошедшие | Кастомные заявки пользователя вместе с оценкой `quotedPriceRub` и `staffNote` |
 
 ### Панель сотрудника (`/api/staff`)
@@ -190,14 +202,20 @@ erDiagram
 - **Без дублей справочников:** направления (`categories`), материалы (`materials`) и способы получения (`delivery_methods`) вынесены в отдельные справочники; названия товаров и вариантов не дублируются в `order_items` (связи защищены `ON DELETE RESTRICT`, товары скрываются флагом `is_active = false`).
 - **Исторические цены в заказе:** `order_items.unit_price_rub` и `orders.delivery_rub` — это зафиксированные цены на момент оформления конкретного заказа (не транзитивная зависимость от текущего прайса: изменение цены в каталоге или тарифа доставки не должно менять старые заказы).
 - **Контакты получателя в заказе и заявке:** `contact_email`, `customer_name` и `phone` относятся к конкретному заказу/заявке (гостевое оформление или заказ на другого получателя), поэтому не зависят от `user_id`.
-- **Ключи и ограничения:** у `product_variants` задан альтернативный ключ `UNIQUE (product_id, scale_mm, is_primed)`; у `order_items` составной ключ `(order_id, variant_id)`; у `favourites` составной ключ `(user_id, product_id)`; у `reviews` уникальность `(product_id, user_id)`; для всех обязательных текстовых полей проверяется `btrim(...) <> ''`.
+- **Ключи и ограничения:** у `product_variants` задан альтернативный ключ `UNIQUE (product_id, scale_mm, is_primed)`; у `order_items` составной ключ `(order_id, variant_id)`; у `favourites` составной ключ `(user_id, product_id)`; у `reviews` уникальность `(product_id, user_id)`; `products.image_url` допускает `NULL` (модель можно создать без фото); для всех обязательных текстовых полей проверяется `btrim(...) <> ''`.
+
+### Коды справочников (единые для БД, API и фильтров URL)
+
+- **Категории (`categories.slug`):** `tabletop`, `scifi`, `terrain`, `cosplay`, `decor`.
+- **Материалы (`materials.code`):** `resin_16k`, `pla`.
+- **Способы получения (`delivery_methods.code`):** `pickup`, `courier`.
 
 ## 4. Эволюция базы данных по релизам (`R1 → R2 → R3`)
 
-База развивается тремя последовательными SQL-релизами с миграциями на заполненных данных:
+База развивается тремя последовательными SQL-релизами с миграциями на заполненных данных (и короткими скриптами отката для R2 и R3):
 
-| Релиз  | Что появляется                                                                                                                                                     | Ключевые ограничения SQL                                                                                                                                      | Что проверяем в тестах БД                                                                                                                                                   |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **R1** | `categories`, `materials`, `products`, `product_variants`, `orders`, `order_items` (самовывоз для гостей)                                                          | `CHECK (stock >= 0)`, `CHECK (price_rub > 0)`, `CHECK (quantity > 0)`, `UNIQUE (product_id, scale_mm, is_primed)`, `PK (order_id, variant_id)`                | Транзакция оформления заказа и откат `ROLLBACK` при нехватке остатка (`SQLSTATE 23514`), отказ дубля варианта (`23505`)                                                     |
-| **R2** | `users`, `delivery_methods`, `favourites`; расширение `orders` (`user_id`, `delivery_method_code`, `delivery_address`, `delivery_rub`) и привязка гостевых заказов | `UNIQUE (email)`, `PK (user_id, product_id)`, `CHECK` соответствия `delivery_method_code` и `delivery_address`, `ON DELETE RESTRICT`                          | Сохранность старых заказов R1 после миграции (`delivery_method_code = 'pickup'`, `delivery_rub = 0`), отказ курьера без адреса (`23514`), отказ дубля в избранном (`23505`) |
-| **R3** | `custom_requests`, `reviews`, представление `v_product_reviews` (флаг `verified_purchase`)                                                                         | `CHECK` (файл или ссылка обязательны; при статусе `quoted`/`in_progress`/`done` цена `> 0`), `CHECK (rating BETWEEN 1 AND 5)`, `UNIQUE (product_id, user_id)` | Отказ статуса `quoted` без цены (`23514`), отказ второго отзыва (`23505`), расчёт `verified_purchase` в `v_product_reviews`, регрессия правил R1 и R2                       |
+| Релиз | Что появляется | Ключевые ограничения SQL | Что проверяем в тестах БД |
+| --- | --- | --- | --- |
+| **R1** | `categories`, `materials`, `products`, `product_variants`, `orders`, `order_items` (самовывоз для гостей) | `NOT NULL`, `btrim(...) <> ''`, `CHECK (stock >= 0, price_rub > 0, quantity > 0)`, `UNIQUE (product_id, scale_mm, is_primed)`, `PK (order_id, variant_id)`, `ON DELETE RESTRICT` | Транзакция оформления заказа и откат `ROLLBACK` при нехватке остатка; пустые строки, несуществующие FK, запрет удаления товара с историей, дубль варианта |
+| **R2** | `users`, `delivery_methods`, `favourites`; расширение `orders` (`user_id`, `delivery_method_code`, `delivery_address`, `delivery_rub`) и привязка гостевых заказов | `UNIQUE (email)`, `PK (user_id, product_id)`, `CHECK` соответствия `delivery_method_code` и `delivery_address`, `ON DELETE RESTRICT` | Сохранность старых заказов R1 после миграции, привязка гостевого заказа по почте, курьер без адреса и самовывоз с адресом, дубль в избранном, откат миграции |
+| **R3** | `custom_requests`, `reviews`, представление `v_product_reviews` (флаг `verified_purchase`) | `CHECK` (файл или ссылка обязательны; при статусе оценки цена `> 0`), `CHECK (rating BETWEEN 1 AND 5)`, `UNIQUE (product_id, user_id)` | Заявка без файла и ссылки, перевод в `quoted` без цены, оценка вне `1–5`, второй отзыв на ту же модель, расчёт `verified_purchase` в `v_product_reviews`, регрессия R1/R2 и откат |
