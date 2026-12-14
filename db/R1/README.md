@@ -33,6 +33,6 @@ erDiagram
 
 ```bash
 psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R1/001_schema.sql
+psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R1/002_seed.sql
+psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R1/003_checks.sql
 ```
-
-*(Через Docker-контейнер: `docker exec -i rhombicosi-postgres psql -v ON_ERROR_STOP=1 -U rhombicosi -d rhombicosi < db/R1/001_schema.sql`.)*
