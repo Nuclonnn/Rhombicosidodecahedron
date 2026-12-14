@@ -1,0 +1,64 @@
+import cors from 'cors';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import { AppError } from './lib/errors';
+
+export interface AppConfig {
+  clientOrigin?: string;
+}
+
+export function createApp(config: AppConfig = {}) {
+  const app = express();
+  const clientOrigin = config.clientOrigin ?? process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
+
+  app.use(
+    cors({
+      origin: clientOrigin,
+      credentials: true,
+    }),
+  );
+  app.use(express.json());
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Маршрут не найден',
+      },
+    });
+  });
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof AppError) {
+      res.status(err.status).json({
+        error: {
+          code: err.code,
+          message: err.message,
+        },
+      });
+      return;
+    }
+
+    if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+      res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Некорректный JSON в теле запроса',
+        },
+      });
+      return;
+    }
+
+    res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'Внутренняя ошибка сервера',
+      },
+    });
+  });
+
+  return app;
+}
