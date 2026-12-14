@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { AppError } from './lib/errors';
+import { catalogRouter } from './routes/catalog';
 
 export interface AppConfig {
   clientOrigin?: string;
@@ -22,6 +23,8 @@ export function createApp(config: AppConfig = {}) {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api', catalogRouter);
+
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
       error: {
@@ -37,6 +40,7 @@ export function createApp(config: AppConfig = {}) {
         error: {
           code: err.code,
           message: err.message,
+          ...(err.details ? { details: err.details } : {}),
         },
       });
       return;
