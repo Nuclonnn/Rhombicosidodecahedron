@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { AppError } from './lib/errors';
+import { catalogRouter } from './routes/catalog';
 
 export interface AppConfig {
   clientOrigin?: string;
@@ -21,6 +22,8 @@ export function createApp(config: AppConfig = {}) {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api', catalogRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
