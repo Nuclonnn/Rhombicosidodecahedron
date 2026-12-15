@@ -5,13 +5,20 @@ import { useAuth } from '../context/useAuth';
 
 type StaffTab = 'orders' | 'requests' | 'stock' | 'catalog';
 
+const TAB_TITLES: Record<StaffTab, string> = {
+  orders: 'Заказы',
+  requests: 'Кастомные заявки',
+  stock: 'Остатки',
+  catalog: 'Каталог (админ)',
+};
+
 export function StaffPage() {
   const { user, loading } = useAuth();
   const [tab, setTab] = useState<StaffTab>('orders');
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <main className="staff-theme mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <p className="text-sm text-[#22241C]">Проверяем права доступа...</p>
       </main>
     );
@@ -20,7 +27,7 @@ export function StaffPage() {
   const isStaff = user?.role === 'manager' || user?.role === 'admin';
   if (!user || !isStaff) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <main className="staff-theme mx-auto max-w-3xl px-4 py-12 sm:px-6">
         <section className="border-2 border-[#181913] bg-[#F5F4EA] p-6 text-[#181913] sm:p-8">
           <div className="flex items-center gap-3">
             <ShieldAlert className="h-6 w-6 text-[#181913]" aria-hidden="true" />
@@ -42,9 +49,12 @@ export function StaffPage() {
   }
 
   const isAdmin = user.role === 'admin';
+  const visibleTabs: StaffTab[] = isAdmin
+    ? ['orders', 'requests', 'stock', 'catalog']
+    : ['orders', 'requests', 'stock'];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 text-[#181913] sm:px-6 md:py-12">
+    <main className="staff-theme mx-auto max-w-6xl px-4 py-10 text-[#181913] sm:px-6 md:py-12">
       <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-[#181913] bg-[#F5F4EA] p-6">
         <div>
           <h1 className="font-display text-2xl font-extrabold">Панель сотрудника</h1>
@@ -57,57 +67,31 @@ export function StaffPage() {
         </span>
       </section>
 
-      <div className="mt-6 flex flex-wrap gap-2 border-b-2 border-[#181913] pb-4">
-        <button
-          type="button"
-          onClick={() => setTab('orders')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider ${
-            tab === 'orders'
-              ? 'bg-[#181913] text-[#FDE844]'
-              : 'border border-[#181913] bg-[#F5F4EA] text-[#181913]'
-          }`}
-        >
-          Заказы
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('requests')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider ${
-            tab === 'requests'
-              ? 'bg-[#181913] text-[#FDE844]'
-              : 'border border-[#181913] bg-[#F5F4EA] text-[#181913]'
-          }`}
-        >
-          Кастомные заявки
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('stock')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider ${
-            tab === 'stock'
-              ? 'bg-[#181913] text-[#FDE844]'
-              : 'border border-[#181913] bg-[#F5F4EA] text-[#181913]'
-          }`}
-        >
-          Остатки
-        </button>
-        {isAdmin && (
+      <div
+        role="tablist"
+        aria-label="Разделы панели сотрудника"
+        className="mt-6 flex flex-wrap gap-2 border-b-2 border-[#181913] pb-4"
+      >
+        {visibleTabs.map((key) => (
           <button
+            key={key}
             type="button"
-            onClick={() => setTab('catalog')}
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
             className={`px-4 py-2 text-xs font-bold uppercase tracking-wider ${
-              tab === 'catalog'
+              tab === key
                 ? 'bg-[#181913] text-[#FDE844]'
                 : 'border border-[#181913] bg-[#F5F4EA] text-[#181913]'
             }`}
           >
-            Каталог (админ)
+            {TAB_TITLES[key]}
           </button>
-        )}
+        ))}
       </div>
 
       <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
-        Выбрана вкладка: <strong>{tab}</strong>. Модули вкладок подключаются следующими задачами.
+        Раздел «{TAB_TITLES[tab]}» готовится к подключению.
       </section>
     </main>
   );
