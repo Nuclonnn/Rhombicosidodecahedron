@@ -19,6 +19,15 @@ const MATERIAL_FILTERS = [
   { code: 'pla', label: 'PLA' },
 ];
 
+function formatVariantCount(count: number): string {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  if (mod100 >= 11 && mod100 <= 14) return `${count} комплектаций`;
+  if (mod10 === 1) return `${count} комплектация`;
+  if (mod10 >= 2 && mod10 <= 4) return `${count} комплектации`;
+  return `${count} комплектаций`;
+}
+
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -123,7 +132,13 @@ export function CatalogPage() {
                 id="catalog-search"
                 type="search"
                 value={searchDraft}
-                onChange={(event) => setSearchDraft(event.target.value)}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  setSearchDraft(val);
+                  if (val.trim() === '' && q !== '') {
+                    updateParam('q', '');
+                  }
+                }}
                 className="w-full border border-[#8B8A74] bg-[#22241C] px-3.5 py-2.5 text-sm text-[#F5F4EA]"
               />
               <button
@@ -146,6 +161,7 @@ export function CatalogPage() {
         <div className="flex flex-wrap gap-2" role="group" aria-label="Направления каталога">
           <button
             type="button"
+            aria-pressed={category === ''}
             onClick={() => updateParam('category', '')}
             className={`border px-3.5 py-2 text-xs font-bold uppercase tracking-wider ${
               category === ''
@@ -159,6 +175,7 @@ export function CatalogPage() {
             <button
               key={cat.slug}
               type="button"
+              aria-pressed={category === cat.slug}
               onClick={() => updateParam('category', cat.slug)}
               className={`border px-3.5 py-2 text-xs font-bold uppercase tracking-wider ${
                 category === cat.slug
@@ -176,6 +193,7 @@ export function CatalogPage() {
             <button
               key={item.code || 'all'}
               type="button"
+              aria-pressed={material === item.code}
               onClick={() => updateParam('material', item.code)}
               className={`border px-3.5 py-1.5 text-xs font-semibold ${
                 material === item.code
@@ -191,7 +209,11 @@ export function CatalogPage() {
 
       <section className="mt-10">
         {loading && <p className="text-sm text-[#E1E0C3]">Загружаем модели...</p>}
-        {error && <p className="border border-red-400 bg-red-950/40 p-4 text-sm text-red-200">{error}</p>}
+        {error && (
+          <p role="alert" className="border border-red-400 bg-red-950/40 p-4 text-sm text-red-200">
+            {error}
+          </p>
+        )}
 
         {!loading && !error && products.length === 0 && (
           <div className="border border-[#8B8A74] bg-[#22241C] p-8">
@@ -216,15 +238,22 @@ export function CatalogPage() {
                 to={`/product/${product.slug}`}
                 className="group flex flex-col border border-[#8B8A74] bg-[#22241C] transition-colors hover:border-[#FDE844]"
               >
-                <div className="flex h-44 flex-col justify-between bg-[#E1E0C3] p-5 text-[#181913]">
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <div className="relative flex h-44 flex-col justify-between overflow-hidden bg-[#E1E0C3] p-5 text-[#181913]">
+                  {product.imageUrl && (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.title}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  )}
+                  <div className="relative z-10 flex items-center justify-between gap-2 text-xs font-bold">
                     <span className="border border-[#181913] bg-[#F5F4EA] px-2 py-0.5 uppercase">
                       {product.material.name}
                     </span>
                     <span className="text-[#22241C]">{product.category.name}</span>
                   </div>
-                  <p className="font-display text-xs uppercase tracking-wider text-[#22241C]">
-                    {product.variants.length} комплектации
+                  <p className="relative z-10 font-display text-xs uppercase tracking-wider text-[#22241C]">
+                    {formatVariantCount(product.variants.length)}
                   </p>
                 </div>
 
