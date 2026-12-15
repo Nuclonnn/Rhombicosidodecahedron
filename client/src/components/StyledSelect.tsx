@@ -12,6 +12,7 @@ interface StyledSelectProps<T extends string = string> {
   options: SelectOption<T>[];
   onChange: (value: T) => void;
   tone?: 'dark' | 'light';
+  disabled?: boolean;
 }
 
 export function StyledSelect<T extends string = string>({
@@ -20,11 +21,13 @@ export function StyledSelect<T extends string = string>({
   options,
   onChange,
   tone = 'dark',
+  disabled = false,
 }: StyledSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
+  const valueId = useId();
   const listboxId = useId();
 
   const selectedIndex = Math.max(
@@ -49,13 +52,34 @@ export function StyledSelect<T extends string = string>({
   }, [open]);
 
   function openMenu() {
+    if (disabled || options.length === 0) {
+      return;
+    }
     setActiveIndex(selectedIndex);
     setOpen(true);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === 'Escape') {
+    if (disabled || options.length === 0) {
+      return;
+    }
+
+    if (event.key === 'Escape' || event.key === 'Tab') {
       setOpen(false);
+      return;
+    }
+
+    if (event.key === 'Home') {
+      event.preventDefault();
+      if (!open) openMenu();
+      setActiveIndex(0);
+      return;
+    }
+
+    if (event.key === 'End') {
+      event.preventDefault();
+      if (!open) openMenu();
+      setActiveIndex(options.length - 1);
       return;
     }
 
@@ -94,6 +118,7 @@ export function StyledSelect<T extends string = string>({
   }
 
   const isLight = tone === 'light';
+  const activeOptionId = open && options[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   return (
     <div ref={containerRef} className="relative flex flex-col gap-1.5">
@@ -110,19 +135,21 @@ export function StyledSelect<T extends string = string>({
 
       <button
         type="button"
-        aria-labelledby={labelId}
+        disabled={disabled}
+        aria-labelledby={`${labelId} ${valueId}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listboxId}
+        aria-activedescendant={activeOptionId}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
         className={
           isLight
-            ? 'flex min-w-52 items-center justify-between gap-3 border border-[#181913] bg-[#F5F4EA] px-3.5 py-2.5 text-left text-sm font-medium text-[#181913]'
-            : 'flex min-w-52 items-center justify-between gap-3 border border-[#8B8A74] bg-[#22241C] px-3.5 py-2.5 text-left text-sm font-medium text-[#F5F4EA] hover:border-[#FDE844]'
+            ? 'flex min-w-52 items-center justify-between gap-3 border border-[#181913] bg-[#F5F4EA] px-3.5 py-2.5 text-left text-sm font-medium text-[#181913] disabled:cursor-not-allowed disabled:opacity-60'
+            : 'flex min-w-52 items-center justify-between gap-3 border border-[#8B8A74] bg-[#22241C] px-3.5 py-2.5 text-left text-sm font-medium text-[#F5F4EA] hover:border-[#FDE844] disabled:cursor-not-allowed disabled:opacity-60'
         }
       >
-        <span>{selectedOption?.label ?? ''}</span>
+        <span id={valueId}>{selectedOption?.label ?? ''}</span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
@@ -146,6 +173,7 @@ export function StyledSelect<T extends string = string>({
             return (
               <li
                 key={option.value}
+                id={`${listboxId}-opt-${index}`}
                 role="option"
                 aria-selected={isSelected}
                 onMouseEnter={() => setActiveIndex(index)}
