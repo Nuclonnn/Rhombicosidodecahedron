@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StaffOrdersTab } from '../components/StaffOrdersTab';
 import { StaffRequestsTab } from '../components/StaffRequestsTab';
+import { StaffStockTab } from '../components/StaffStockTab';
 import { useAuth } from '../context/useAuth';
 
 type StaffTab = 'orders' | 'requests' | 'stock' | 'catalog';
@@ -98,10 +99,11 @@ export function StaffPage() {
       <div id={`staff-panel-${activeTab}`} role="tabpanel" aria-labelledby={`staff-tab-${activeTab}`}>
         {activeTab === 'orders' && <StaffOrdersTab />}
         {activeTab === 'requests' && <StaffRequestsTab />}
+        {activeTab === 'stock' && <StaffStockTab />}
 
-        {(activeTab === 'stock' || activeTab === 'catalog') && (
+        {activeTab === 'catalog' && isAdmin && (
           <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
-            Раздел «{TAB_TITLES[activeTab]}» готовится к подключению.
+            Раздел «{TAB_TITLES.catalog}» готовится к подключению.
           </section>
         )}
       </div>
