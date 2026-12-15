@@ -1,6 +1,8 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { AppError } from './lib/errors';
+import { authRouter } from './routes/auth';
 import { catalogRouter } from './routes/catalog';
 
 export interface AppConfig {
@@ -18,12 +20,14 @@ export function createApp(config: AppConfig = {}) {
     }),
   );
   app.use(express.json());
+  app.use(cookieParser());
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok' });
   });
 
   app.use('/api', catalogRouter);
+  app.use('/api', authRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
