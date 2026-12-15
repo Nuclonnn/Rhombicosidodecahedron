@@ -1,0 +1,131 @@
+name: CI
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  db-checks:
+    name: SQL R1 -> R2 -> R3
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rhombicosi
+          POSTGRES_PASSWORD: rhombicosi_dev_password
+          POSTGRES_DB: rhombicosi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rhombicosi -d rhombicosi"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run R1, R2 and R3 migrations and checks
+        env:
+          PGPASSWORD: rhombicosi_dev_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/001_schema.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/002_seed.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/003_checks.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R2/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R2/002_checks.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/002_checks.sql
+
+  server-checks:
+    name: Server lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: rhombicosi
+          POSTGRES_PASSWORD: rhombicosi_dev_password
+          POSTGRES_DB: rhombicosi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U rhombicosi -d rhombicosi"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Apply PostgreSQL schema R1 -> R3
+        env:
+          PGPASSWORD: rhombicosi_dev_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/001_schema.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/002_seed.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R2/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/001_migration.sql
+
+      - name: Install server dependencies
+        working-directory: server
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Lint, typecheck, test and build server
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://rhombicosi:rhombicosi_dev_password@127.0.0.1:5432/rhombicosi
+          JWT_SECRET: ci-test-secret-key-at-least-32-chars
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run build
+
+  client-checks:
+    name: Client lint, typecheck, test, build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install client dependencies
+        working-directory: client
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Lint, typecheck, test and build client
+        working-directory: client
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run build
