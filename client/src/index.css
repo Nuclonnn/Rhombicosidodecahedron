@@ -50,3 +50,7 @@ body {
   outline: 2px solid var(--accent-yellow);
   outline-offset: 2px;
 }
+
+.staff-theme :focus-visible {
+  outline-color: var(--bg-dark);
+}
