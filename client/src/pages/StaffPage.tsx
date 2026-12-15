@@ -1,6 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { StaffCatalogTab } from '../components/StaffCatalogTab';
 import { StaffOrdersTab } from '../components/StaffOrdersTab';
 import { StaffRequestsTab } from '../components/StaffRequestsTab';
 import { StaffStockTab } from '../components/StaffStockTab';
@@ -100,12 +101,7 @@ export function StaffPage() {
         {activeTab === 'orders' && <StaffOrdersTab />}
         {activeTab === 'requests' && <StaffRequestsTab />}
         {activeTab === 'stock' && <StaffStockTab />}
-
-        {activeTab === 'catalog' && isAdmin && (
-          <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
-            Раздел «{TAB_TITLES.catalog}» готовится к подключению.
-          </section>
-        )}
+        {activeTab === 'catalog' && isAdmin && <StaffCatalogTab />}
       </div>
     </main>
   );
