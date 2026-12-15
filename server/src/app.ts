@@ -5,6 +5,7 @@ import { AppError } from './lib/errors';
 import { authRouter } from './routes/auth';
 import { catalogRouter } from './routes/catalog';
 import { favouritesRouter } from './routes/favourites';
+import { ordersRouter } from './routes/orders';
 import { reviewsRouter } from './routes/reviews';
 
 export interface AppConfig {
@@ -32,6 +33,7 @@ export function createApp(config: AppConfig = {}) {
   app.use('/api', authRouter);
   app.use('/api', favouritesRouter);
   app.use('/api', reviewsRouter);
+  app.use('/api', ordersRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
