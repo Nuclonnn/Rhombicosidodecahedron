@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
+import { ProductPage } from './pages/ProductPage';
 import { StaffPage } from './pages/StaffPage';
 
 function PagePlaceholder({ title, description }: { title: string; description: string }) {
@@ -24,15 +25,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/catalog" element={<CatalogPage />} />
-        <Route
-          path="/product/:slug"
-          element={
-            <PagePlaceholder
-              title="Карточка модели"
-              description="Выбор комплектации, остаток, добавление в корзину и отзывы."
-            />
-          }
-        />
+        <Route path="/product/:slug" element={<ProductPage />} />
         <Route
           path="/custom"
           element={
