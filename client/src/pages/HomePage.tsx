@@ -3,27 +3,70 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FacetDivider } from '../components/FacetDivider';
 import { apiFetch } from '../lib/api';
-import type { Category } from '../types/shop';
+import type { Category, Product } from '../types/shop';
+import { formatPriceRub } from '../utils/pricing';
+
+const WORK_STAGES = [
+  {
+    step: '01',
+    title: 'Печать 16K или PLA',
+    text: 'Миниатюры печатаем из фотополимера на Elegoo Saturn 4 Ultra 16K, крупный террейн и маски — из PLA на Bambu Lab P1S.',
+  },
+  {
+    step: '02',
+    title: 'Промывка и засветка',
+    text: 'Снимаем поддержки без сколов, промываем и дозасвечиваем детали в Elegoo Mercury Plus 2.0.',
+  },
+  {
+    step: '03',
+    title: 'Серый грунт Tamiya',
+    text: 'По выбору наносим тонкий слой модельного грунта — сразу видно рельеф, краска ложится ровно.',
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    question: 'Вы красите фигурки?',
+    answer:
+      'Нет, мы специализируемся на качественной печати и подготовке под роспись — модель приходит чистой либо в сером грунте Tamiya.',
+  },
+  {
+    question: 'Можно прислать свой STL-файл?',
+    answer:
+      'Да, в разделе «На заказ» можно прикрепить файл (.stl, .obj, .3mf, .zip до 20 МБ) или ссылку. Менеджер оценит стоимость, и ответ появится в личном кабинете.',
+  },
+  {
+    question: 'Как получить заказ в Перми?',
+    answer:
+      'Бесплатный самовывоз из мастерской на ул. Героев Хасана или курьер по Перми за 350 ₽.',
+  },
+];
 
 export function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
   const [activeSlug, setActiveSlug] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch<{ categories: Category[] }>('/api/categories')
-      .then((data) => {
+
+    Promise.all([
+      apiFetch<{ categories: Category[] }>('/api/categories'),
+      apiFetch<{ products: Product[] }>('/api/products'),
+    ])
+      .then(([catData, prodData]) => {
         if (cancelled) return;
-        setCategories(data.categories);
-        if (data.categories[0]) {
-          setActiveSlug(data.categories[0].slug);
+        setCategories(catData.categories);
+        setProducts(prodData.products.slice(0, 3));
+        if (catData.categories[0]) {
+          setActiveSlug(catData.categories[0].slug);
         }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Не удалось загрузить направления');
+        setError(err instanceof Error ? err.message : 'Не удалось загрузить витрину');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -113,7 +156,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          {loading && <p className="mt-6 text-sm text-[#22241C]">Загружаем направления...</p>}
+          {loading && <p className="mt-6 text-sm text-[#22241C]">Загружаем каталог...</p>}
           {error && <p className="mt-6 text-sm font-semibold text-red-900">{error}</p>}
 
           {!loading && !error && categories.length > 0 && (
@@ -136,7 +179,7 @@ export function HomePage() {
                     >
                       <span
                         className={`font-display text-sm font-bold ${
-                          isActive ? 'text-[#FDE844]' : 'text-[#8B8A74]'
+                          isActive ? 'text-[#FDE844]' : 'text-[#5C5B4B]'
                         }`}
                       >
                         {String(idx + 1).padStart(2, '0')}
@@ -175,6 +218,121 @@ export function HomePage() {
               )}
             </div>
           )}
+        </div>
+      </section>
+
+      <FacetDivider topColor="#E1E0C3" bottomColor="#181913" flip />
+
+      {products.length > 0 && (
+        <section aria-labelledby="featured-title" className="bg-[#181913] px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <h2 id="featured-title" className="font-display text-2xl font-extrabold text-[#F5F4EA] sm:text-3xl">
+              Популярные модели
+            </h2>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {products.map((product) => (
+                <Link
+                  key={product.id}
+                  to={`/product/${product.slug}`}
+                  className="group flex flex-col border border-[#8B8A74] bg-[#22241C] transition-colors hover:border-[#FDE844]"
+                >
+                  <div className="relative flex h-44 items-end justify-between overflow-hidden bg-[#E1E0C3] p-5 text-[#181913]">
+                    {product.imageUrl && (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.title}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    )}
+                    <span className="relative z-10 border border-[#181913] bg-[#F5F4EA] px-2.5 py-1 text-xs font-bold uppercase">
+                      {product.material.name}
+                    </span>
+                    <span className="relative z-10 font-display text-xs font-bold text-[#22241C]">
+                      {product.category.name}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-5">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-[#F5F4EA] group-hover:text-[#FDE844]">
+                        {product.title}
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-sm text-[#E1E0C3]">
+                        {product.description}
+                      </p>
+                    </div>
+                    <div className="mt-5 flex items-center justify-between border-t border-[#8B8A74]/40 pt-4 text-sm">
+                      <span className="font-display font-bold text-[#FDE844]">
+                        от {formatPriceRub(product.minPriceRub ?? 0)}
+                      </span>
+                      <span className="text-xs text-[#E1E0C3]">
+                        {product.inStock ? 'В наличии' : 'Нет в наличии'}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="stages-title" className="border-t border-[#8B8A74]/40 bg-[#22241C] px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <h2 id="stages-title" className="font-display text-2xl font-extrabold text-[#F5F4EA] sm:text-3xl">
+            Как готовим модели к росписи
+          </h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {WORK_STAGES.map((stage) => (
+              <div key={stage.step} className="border border-[#8B8A74] bg-[#181913] p-6">
+                <span className="font-display text-2xl font-extrabold text-[#FDE844]">
+                  {stage.step}
+                </span>
+                <h3 className="font-display mt-3 text-base font-bold text-[#F5F4EA]">
+                  {stage.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#E1E0C3]">{stage.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="custom-cta-title" className="bg-[#FDE844] px-4 py-12 text-[#181913] sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <h2 id="custom-cta-title" className="font-display text-xl font-extrabold sm:text-2xl">
+              Нужна печать по вашему файлу?
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-[#22241C]">
+              Прикрепите модель (.stl, .obj, .3mf, .zip до 20 МБ) или ссылку — менеджер оценит
+              стоимость и сроки печати, а ответ появится в личном кабинете.
+            </p>
+          </div>
+          <Link
+            to="/custom"
+            className="inline-flex shrink-0 items-center gap-2 bg-[#181913] px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-[#FDE844] hover:bg-[#22241C]"
+          >
+            Отправить заявку
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq-title" className="bg-[#181913] px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-4xl">
+          <h2 id="faq-title" className="font-display text-2xl font-extrabold text-[#F5F4EA] sm:text-3xl">
+            Частые вопросы
+          </h2>
+          <div className="mt-6 divide-y divide-[#8B8A74]/50 border-y border-[#8B8A74]/50">
+            {FAQ_ITEMS.map((item) => (
+              <details key={item.question} className="group py-4">
+                <summary className="cursor-pointer list-none font-bold text-[#F5F4EA] hover:text-[#FDE844]">
+                  {item.question}
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-[#E1E0C3]">{item.answer}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
     </main>
