@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
+import { CatalogPage } from './pages/CatalogPage';
 import { HomePage } from './pages/HomePage';
 import { StaffPage } from './pages/StaffPage';
 
@@ -22,15 +23,7 @@ export function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route
-          path="/catalog"
-          element={
-            <PagePlaceholder
-              title="Каталог моделей"
-              description="Поиск, фильтры по направлениям и материалам, сортировка."
-            />
-          }
-        />
+        <Route path="/catalog" element={<CatalogPage />} />
         <Route
           path="/product/:slug"
           element={
