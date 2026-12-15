@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { AppError } from './lib/errors';
 import { authRouter } from './routes/auth';
 import { catalogRouter } from './routes/catalog';
+import { favouritesRouter } from './routes/favourites';
 
 export interface AppConfig {
   clientOrigin?: string;
@@ -28,6 +29,7 @@ export function createApp(config: AppConfig = {}) {
 
   app.use('/api', catalogRouter);
   app.use('/api', authRouter);
+  app.use('/api', favouritesRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
