@@ -1,6 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { StaffOrdersTab } from '../components/StaffOrdersTab';
 import { useAuth } from '../context/useAuth';
 
 type StaffTab = 'orders' | 'requests' | 'stock' | 'catalog';
@@ -90,9 +91,13 @@ export function StaffPage() {
         ))}
       </div>
 
-      <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
-        Раздел «{TAB_TITLES[tab]}» готовится к подключению.
-      </section>
+      {tab === 'orders' && <StaffOrdersTab />}
+
+      {tab !== 'orders' && (
+        <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
+          Раздел «{TAB_TITLES[tab]}» готовится к подключению.
+        </section>
+      )}
     </main>
   );
 }
