@@ -25,7 +25,7 @@
 | `400` | `VALIDATION_ERROR` | Неверные поля запроса, пустая корзина, запрещённый формат или размер файла |
 | `401` | `UNAUTHORIZED` | Нет действующей сессии для защищённого маршрута |
 | `401` | `INVALID_CREDENTIALS` | Почта уже зарегистрирована, но введён неверный пароль |
-| `403` | `FORBIDDEN` | Недостаточно прав роли (`CUSTOMER` пытается открыть `/api/staff/*` или `MANAGER` меняет товары) |
+| `403` | `FORBIDDEN` | Недостаточно прав роли (`customer` пытается открыть `/api/staff/*` или `manager` меняет товары) |
 | `404` | `NOT_FOUND` | Маршрут или запрашиваемая запись не найдены |
 | `409` | `CONFLICT` | Нарушение уникальности или недопустимый переход статуса (например, повторный отзыв) |
 | `409` | `INSUFFICIENT_STOCK` | Не хватает остатка по одному из вариантов при оформлении заказа (в `details` передаются `variantId` и `available`) |
@@ -37,9 +37,9 @@
 | Метод и путь | Доступ | Назначение |
 | --- | --- | --- |
 | `GET /api/health` | Все | Проверка доступности сервера (`{ "status": "ok" }`) |
-| `POST /api/auth/enter` | Все | Единый вход или регистрация по `{ email, password, guestFavourites? }` (почта нормализуется, пароль от 6 символов). При неверном пароле — `401 INVALID_CREDENTIALS`. При успехе привязывает гостевые заказы/заявки, переносит избранное и возвращает `{ user, migrated: { orders, customRequests, favourites } }` |
+| `POST /api/auth/enter` | Все | Единый вход или регистрация по `{ email, password, guestFavourites? }` (почта нормализуется, пароль от 6 символов). При неверном пароле — `401 INVALID_CREDENTIALS`. При успехе привязывает гостевые заказы/заявки, переносит избранное и возвращает `{ user, isNewUser, migrated: { orders, customRequests, favourites } }` |
 | `GET /api/auth/me` | Вошедшие | Возвращает текущего пользователя (`id`, `email`, `name`, `role`) |
-| `POST /api/auth/logout` | Вошедшие | Очищает cookie сессии |
+| `POST /api/auth/logout` | Все | Очищает cookie сессии (идемпотентно) |
 
 ### Каталог и отзывы
 
@@ -67,14 +67,14 @@
 
 | Метод и путь | Роли | Назначение |
 | --- | --- | --- |
-| `GET /api/staff/orders` | `MANAGER`, `ADMIN` | Список всех заказов (фильтр по `status`) |
-| `PATCH /api/staff/orders/:id/status` | `MANAGER`, `ADMIN` | Смена статуса заказа (`received` → `printing` → `ready` → `issued`) |
-| `GET /api/staff/custom-requests` | `MANAGER`, `ADMIN` | Список всех кастомных заявок |
-| `PATCH /api/staff/custom-requests/:id` | `MANAGER`, `ADMIN` | Обновление статуса, цены `quotedPriceRub` и комментария `staffNote` |
-| `PATCH /api/staff/variants/:id/stock` | `MANAGER`, `ADMIN` | Обновление остатка по варианту модели |
-| `POST /api/staff/products` | Только `ADMIN` | Создание нового товара с вариантами |
-| `PATCH /api/staff/products/:id` | Только `ADMIN` | Редактирование товара и вариантов |
-| `DELETE /api/staff/products/:id` | Только `ADMIN` | Мягкое скрытие товара (`is_active = false`), история заказов сохраняется |
+| `GET /api/staff/orders` | `manager`, `admin` | Список всех заказов (фильтр по `status`) |
+| `PATCH /api/staff/orders/:id/status` | `manager`, `admin` | Смена статуса заказа (`received` → `printing` → `ready` → `issued`) |
+| `GET /api/staff/custom-requests` | `manager`, `admin` | Список всех кастомных заявок |
+| `PATCH /api/staff/custom-requests/:id` | `manager`, `admin` | Обновление статуса, цены `quotedPriceRub` и комментария `staffNote` |
+| `PATCH /api/staff/variants/:id/stock` | `manager`, `admin` | Обновление остатка по варианту модели |
+| `POST /api/staff/products` | Только `admin` | Создание нового товара с вариантами |
+| `PATCH /api/staff/products/:id` | Только `admin` | Редактирование товара и вариантов |
+| `DELETE /api/staff/products/:id` | Только `admin` | Мягкое скрытие товара (`is_active = false`), история заказов сохраняется |
 
 ## 3. Итоговая ER-диаграмма (PostgreSQL, 3НФ/BCNF)
 
@@ -217,5 +217,5 @@ erDiagram
 | Релиз | Что появляется | Ключевые ограничения SQL | Что проверяем в тестах БД |
 | --- | --- | --- | --- |
 | **R1** | `categories`, `materials`, `products`, `product_variants`, `orders`, `order_items` (самовывоз для гостей) | `NOT NULL`, `btrim(...) <> ''`, `CHECK (stock >= 0, price_rub > 0, quantity > 0)`, `UNIQUE (product_id, scale_mm, is_primed)`, `PK (order_id, variant_id)`, `ON DELETE RESTRICT` | Транзакция оформления заказа и откат `ROLLBACK` при нехватке остатка; пустые строки, несуществующие FK, запрет удаления товара с историей, дубль варианта |
-| **R2** | `users`, `delivery_methods`, `favourites`; расширение `orders` (`user_id`, `delivery_method_code`, `delivery_address`, `delivery_rub`) и привязка гостевых заказов | `UNIQUE (email)`, `PK (user_id, product_id)`, `CHECK` соответствия `delivery_method_code` и `delivery_address`, `ON DELETE RESTRICT` | Сохранность старых заказов R1 после миграции, привязка гостевого заказа по почте, курьер без адреса и самовывоз с адресом, дубль в избранном, откат миграции |
+| **R2** | `users`, `delivery_methods`, `favourites`; расширение `orders` (`user_id`, `delivery_method_code`, `delivery_address`, `delivery_rub`) и привязка гостевых заказов | `UNIQUE (email)`, `PK (user_id, product_id)`, `CHECK` соответствия `delivery_method_code` и `delivery_address`, `ON DELETE RESTRICT` для истории (`ON DELETE CASCADE` на `favourites.user_id`) | Сохранность старых заказов R1 после миграции, привязка гостевого заказа по почте, курьер без адреса и самовывоз с адресом, дубль в избранном, откат миграции |
 | **R3** | `custom_requests`, `reviews`, представление `v_product_reviews` (флаг `verified_purchase`) | `CHECK` (файл или ссылка обязательны; при статусе оценки цена `> 0`), `CHECK (rating BETWEEN 1 AND 5)`, `UNIQUE (product_id, user_id)` | Заявка без файла и ссылки, перевод в `quoted` без цены, оценка вне `1–5`, второй отзыв на ту же модель, расчёт `verified_purchase` в `v_product_reviews`, регрессия R1/R2 и откат |
