@@ -2,6 +2,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StaffOrdersTab } from '../components/StaffOrdersTab';
+import { StaffRequestsTab } from '../components/StaffRequestsTab';
 import { useAuth } from '../context/useAuth';
 
 type StaffTab = 'orders' | 'requests' | 'stock' | 'catalog';
@@ -53,6 +54,7 @@ export function StaffPage() {
   const visibleTabs: StaffTab[] = isAdmin
     ? ['orders', 'requests', 'stock', 'catalog']
     : ['orders', 'requests', 'stock'];
+  const activeTab: StaffTab = visibleTabs.includes(tab) ? tab : 'orders';
 
   return (
     <main className="staff-theme mx-auto max-w-6xl px-4 py-10 text-[#181913] sm:px-6 md:py-12">
@@ -76,12 +78,14 @@ export function StaffPage() {
         {visibleTabs.map((key) => (
           <button
             key={key}
+            id={`staff-tab-${key}`}
             type="button"
             role="tab"
-            aria-selected={tab === key}
+            aria-selected={activeTab === key}
+            aria-controls={`staff-panel-${key}`}
             onClick={() => setTab(key)}
             className={`px-4 py-2 text-xs font-bold uppercase tracking-wider ${
-              tab === key
+              activeTab === key
                 ? 'bg-[#181913] text-[#FDE844]'
                 : 'border border-[#181913] bg-[#F5F4EA] text-[#181913]'
             }`}
@@ -91,13 +95,16 @@ export function StaffPage() {
         ))}
       </div>
 
-      {tab === 'orders' && <StaffOrdersTab />}
+      <div id={`staff-panel-${activeTab}`} role="tabpanel" aria-labelledby={`staff-tab-${activeTab}`}>
+        {activeTab === 'orders' && <StaffOrdersTab />}
+        {activeTab === 'requests' && <StaffRequestsTab />}
 
-      {tab !== 'orders' && (
-        <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
-          Раздел «{TAB_TITLES[tab]}» готовится к подключению.
-        </section>
-      )}
+        {(activeTab === 'stock' || activeTab === 'catalog') && (
+          <section className="mt-6 border border-[#8B8A74] bg-[#F5F4EA] p-6 text-sm text-[#22241C]">
+            Раздел «{TAB_TITLES[activeTab]}» готовится к подключению.
+          </section>
+        )}
+      </div>
     </main>
   );
 }
