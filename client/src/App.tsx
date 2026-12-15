@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AccountPage } from './pages/AccountPage';
+import { HomePage } from './pages/HomePage';
 import { StaffPage } from './pages/StaffPage';
 
 function PagePlaceholder({ title, description }: { title: string; description: string }) {
@@ -20,15 +21,7 @@ export function App() {
   return (
     <Layout>
       <Routes>
-        <Route
-          path="/"
-          element={
-            <PagePlaceholder
-              title="Ромбоикосододекаэдр"
-              description="Пермская студия 3D-печати миниатюр, террейна и декора под самостоятельную роспись."
-            />
-          }
-        />
+        <Route path="/" element={<HomePage />} />
         <Route
           path="/catalog"
           element={
