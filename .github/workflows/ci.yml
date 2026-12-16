@@ -177,3 +177,20 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report/
           retention-days: 7
+
+  deploy-backend:
+    name: Trigger Render backend deploy
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [db-checks, server-checks, client-checks, e2e-checks]
+
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL не задан — шаг деплоя пропущен."
+            exit 0
+          fi
+          curl -fsS --max-time 30 -o /dev/null -X POST "$RENDER_DEPLOY_HOOK_URL"
