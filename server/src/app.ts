@@ -9,6 +9,7 @@ import { customRequestsRouter } from './routes/customRequests';
 import { favouritesRouter } from './routes/favourites';
 import { ordersRouter } from './routes/orders';
 import { reviewsRouter } from './routes/reviews';
+import { staffRouter } from './routes/staff';
 
 export interface AppConfig {
   clientOrigin?: string;
@@ -41,6 +42,7 @@ export function createApp(config: AppConfig = {}) {
   app.use('/api', reviewsRouter);
   app.use('/api', ordersRouter);
   app.use('/api', customRequestsRouter);
+  app.use('/api', staffRouter);
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({
