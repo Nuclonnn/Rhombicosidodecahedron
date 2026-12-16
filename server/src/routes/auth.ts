@@ -11,7 +11,7 @@ import {
 } from '../lib/jwt';
 import { prisma } from '../lib/prisma';
 import { toId } from '../lib/serialize';
-import { type AuthenticatedRequest, requireAuth } from '../middleware/auth';
+import { type AuthenticatedRequest, optionalAuth } from '../middleware/auth';
 
 const enterSchema = z.object({
   email: z.string().trim().email('Укажите корректную почту'),
@@ -135,14 +135,20 @@ authRouter.post('/auth/enter', async (req, res, next) => {
   }
 });
 
-authRouter.get('/auth/me', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+authRouter.get('/auth/me', optionalAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
+    if (!req.auth) {
+      res.json({ user: null });
+      return;
+    }
+
     const user = await prisma.user.findUnique({
-      where: { id: BigInt(req.auth!.userId) },
+      where: { id: BigInt(req.auth.userId) },
     });
 
     if (!user) {
-      throw new AppError(401, 'UNAUTHORIZED', 'Сессия недействительна');
+      res.json({ user: null });
+      return;
     }
 
     res.json({

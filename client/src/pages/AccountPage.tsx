@@ -143,7 +143,11 @@ export function AccountPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Разделы кабинета" className="mt-8 flex flex-wrap gap-2 border-b border-[#8B8A74]/50 pb-4">
+      <div
+        role="tablist"
+        aria-label="Разделы кабинета"
+        className="mt-8 flex flex-wrap gap-2 border-b border-[#8B8A74]/50 pb-4"
+      >
         <button
           type="button"
           role="tab"
@@ -260,9 +264,27 @@ export function AccountPage() {
               </div>
               <p className="mt-3 text-sm text-[#E1E0C3]">{reqItem.description}</p>
               {(reqItem.fileUrl || reqItem.externalLink) && (
-                <p className="mt-2 text-xs text-[#E1E0C3]/80">
-                  Файл/ссылка: {reqItem.fileUrl ?? reqItem.externalLink}
-                </p>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                  {reqItem.fileUrl && (
+                    <a
+                      href={reqItem.fileUrl}
+                      download
+                      className="border border-[#8B8A74] px-2.5 py-1 font-semibold text-[#F5F4EA] hover:border-[#FDE844] hover:text-[#FDE844]"
+                    >
+                      Скачать прикреплённый файл
+                    </a>
+                  )}
+                  {reqItem.externalLink && (
+                    <a
+                      href={reqItem.externalLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border border-[#8B8A74] px-2.5 py-1 font-semibold text-[#F5F4EA] hover:border-[#FDE844] hover:text-[#FDE844]"
+                    >
+                      Открыть внешнюю ссылку
+                    </a>
+                  )}
+                </div>
               )}
               {(reqItem.quotedPriceRub != null || reqItem.staffNote) && (
                 <div className="mt-4 border-l-4 border-[#FDE844] bg-[#181913] p-4 text-sm">

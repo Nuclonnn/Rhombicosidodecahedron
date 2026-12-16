@@ -28,7 +28,7 @@ describe.runIf(hasDb)('reviews API and verifiedPurchase (PostgreSQL)', () => {
     }
   });
 
-  it('returns verifiedPurchase = true for bought product and false for unbought product', async () => {
+  it('returns verifiedPurchase = true for issued order and false for unbought product', async () => {
     const knightRes = await request(app).get('/api/products/stranger-knight/reviews');
     expect(knightRes.status).toBe(200);
     expect(knightRes.body.reviews[0].verifiedPurchase).toBe(true);
@@ -38,7 +38,7 @@ describe.runIf(hasDb)('reviews API and verifiedPurchase (PostgreSQL)', () => {
     expect(rangerRes.body.reviews[0].verifiedPurchase).toBe(false);
   });
 
-  it('creates a review and rejects duplicate review with 409 CONFLICT', async () => {
+  it('creates a review (not verified before order is issued) and rejects duplicate with 409 CONFLICT', async () => {
     const agent = request.agent(app);
     await agent.post('/api/auth/enter').send({
       email: 'customer@demo.ru',
@@ -52,12 +52,13 @@ describe.runIf(hasDb)('reviews API and verifiedPurchase (PostgreSQL)', () => {
     expect(dupRes.status).toBe(409);
     expect(dupRes.body.error.code).toBe('CONFLICT');
 
+    // У customer@demo.ru заказ №2 с mecha-pilot в статусе ready (ещё не выдан), поэтому verifiedPurchase = false
     const okRes = await agent.post('/api/products/mecha-pilot/reviews').send({
       rating: 5,
       comment: 'Чёткая расшивка брони, отлично держит грунт.',
     });
     expect(okRes.status).toBe(201);
-    expect(okRes.body.review.verifiedPurchase).toBe(true);
+    expect(okRes.body.review.verifiedPurchase).toBe(false);
     createdReviewId = okRes.body.review.id;
   });
 });

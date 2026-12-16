@@ -17,6 +17,12 @@ describe('auth validation', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('returns 200 with user: null for guest on GET /api/auth/me', async () => {
+    const res = await request(app).get('/api/auth/me');
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
+  });
 });
 
 describe.runIf(hasDb)('auth/enter flow and guest migration (PostgreSQL)', () => {
@@ -78,6 +84,7 @@ describe.runIf(hasDb)('auth/enter flow and guest migration (PostgreSQL)', () => 
     expect(logoutRes.status).toBe(200);
 
     const afterLogout = await agent.get('/api/auth/me');
-    expect(afterLogout.status).toBe(401);
+    expect(afterLogout.status).toBe(200);
+    expect(afterLogout.body.user).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { ArrowLeft, Heart, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ProductReviews } from '../components/ProductReviews';
 import { useAuth } from '../context/useAuth';
 import { apiFetch } from '../lib/api';
 import {
@@ -281,6 +282,8 @@ export function ProductPage() {
           </div>
         </div>
       </div>
+
+      <ProductReviews slug={product.slug} />
     </main>
   );
 }

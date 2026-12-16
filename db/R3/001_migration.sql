@@ -64,6 +64,7 @@ SELECT
     JOIN product_variants pv ON pv.id = oi.variant_id
     WHERE o.user_id = r.user_id
       AND pv.product_id = r.product_id
+      AND o.status = 'issued'
   ) AS verified_purchase
 FROM reviews r
 JOIN users u ON u.id = r.user_id;
@@ -85,8 +86,8 @@ INSERT INTO custom_requests (
     'customer@demo.ru',
     'print',
     'Печать фигурки паладина 45 мм в сером грунте Tamiya, файл готов без поддержек.',
-    '/uploads/paladin-45mm.stl',
     NULL,
+    'https://example.com/files/paladin-45mm.stl',
     'quoted',
     1350,
     'Модель проверена, печать займёт 2 дня. Цена указана с грунтом.'
@@ -104,7 +105,7 @@ INSERT INTO custom_requests (
   );
 
 -- Демонстрационные отзывы R3:
--- 1) customer@demo.ru покупал stranger-knight (в заказе №1 из R1) -> verified_purchase = true
+-- 1) customer@demo.ru покупал stranger-knight (в выданном заказе №1 из R1, status = 'issued') -> verified_purchase = true
 -- 2) customer@demo.ru НЕ покупал forest-ranger -> verified_purchase = false
 INSERT INTO reviews (product_id, user_id, rating, comment) VALUES
   (
