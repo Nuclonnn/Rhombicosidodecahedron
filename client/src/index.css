@@ -11,7 +11,7 @@
 @font-face {
   font-family: 'Golos Text';
   src: url('/assets/golos-text.ttf') format('truetype');
-  font-weight: 400 800;
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
 }
@@ -22,35 +22,291 @@
   --accent-yellow: #fde844;
   --accent-mustard: #c8b72a;
   --surface-olive: #e1e0c3;
+  --surface-olive-deep: #d5d4b3;
   --surface-paper: #f5f4ea;
   --trim-muted: #8b8a74;
+  --trim-light: #b7b69e;
+  --danger-dark: #ff7a59;
+  --danger-dark-bg: #311e19;
+  --danger-light: #8f291a;
+  --danger-light-bg: #f6e7e3;
+  --font-display: 'Unbounded', 'Golos Text', system-ui, sans-serif;
+  --font-sans: 'Golos Text', system-ui, -apple-system, sans-serif;
+  --ease-gallery: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-* {
-  border-radius: 0;
+@layer base {
+  html {
+    background-color: var(--bg-dark);
+    color: var(--surface-olive);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    scroll-padding-top: 6rem;
+    scrollbar-color: var(--trim-muted) var(--bg-dark);
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    interpolate-size: allow-keywords;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-dark);
+    color: var(--surface-olive);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  ::selection {
+    background-color: var(--accent-yellow);
+    color: var(--bg-dark);
+  }
+
+  button,
+  a,
+  summary,
+  input,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--accent-yellow);
+    border-radius: 0;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--accent-yellow);
+  }
+
+  input:user-invalid,
+  textarea:user-invalid,
+  input[aria-invalid='true'],
+  textarea[aria-invalid='true'] {
+    border-color: var(--danger-dark);
+    background-color: var(--danger-dark-bg);
+  }
+
+  * {
+    border-radius: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-yellow);
+    outline-offset: 2px;
+  }
 }
 
-body {
-  margin: 0;
-  background-color: var(--bg-dark);
-  color: var(--surface-paper);
-  font-family: 'Golos Text', system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+/* Спокойная светлая оливковая тема для панели сотрудника (/staff) */
+.staff-theme {
+  color-scheme: light;
+  background-color: var(--surface-olive);
+  color: var(--bg-dark);
 }
 
-.font-display {
-  font-family: 'Unbounded', system-ui, sans-serif;
+.staff-theme input,
+.staff-theme textarea {
+  caret-color: var(--bg-dark);
 }
 
-.chamfer-corner {
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+.staff-theme input[type='checkbox'],
+.staff-theme input[type='radio'] {
+  accent-color: var(--bg-dark);
 }
 
-:focus-visible {
+.staff-theme :focus-visible {
+  outline: 2px solid var(--bg-dark);
+  outline-offset: 2px;
+}
+
+.staff-theme input:user-invalid,
+.staff-theme textarea:user-invalid,
+.staff-theme input[aria-invalid='true'],
+.staff-theme textarea[aria-invalid='true'] {
+  border-color: var(--danger-light);
+  background-color: var(--danger-light-bg);
+}
+
+/* Тёмный фокус на светлых и жёлтых поверхностях витрины */
+.surface-light :focus-visible,
+.surface-yellow :focus-visible {
+  outline: 2px solid var(--bg-dark);
+  outline-offset: 2px;
+}
+
+.surface-light input,
+.surface-light textarea,
+.surface-yellow input,
+.surface-yellow textarea {
+  caret-color: var(--bg-dark);
+}
+
+.surface-light input[type='checkbox'],
+.surface-light input[type='radio'] {
+  accent-color: var(--bg-dark);
+}
+
+/* Возвращаем жёлтый фокус для тёмных блоков внутри светлых секций */
+.surface-dark :focus-visible {
   outline: 2px solid var(--accent-yellow);
   outline-offset: 2px;
 }
 
-.staff-theme :focus-visible {
-  outline-color: var(--bg-dark);
+.surface-dark input,
+.surface-dark textarea {
+  caret-color: var(--accent-yellow);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Архитектурные фаски под 45° (строго без скруглений) */
+.chamfer-corner,
+.clip-chamfer-tr {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+.clip-chamfer-tr-sm {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+.clip-chamfer-br {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+}
+
+.clip-chamfer-lg {
+  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+}
+
+.clip-chamfer-both {
+  clip-path: polygon(
+    18px 0,
+    100% 0,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    0 100%,
+    0 18px
+  );
+}
+
+/* Скроллбар в палитре витрины */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+  border-left: 1px solid rgba(139, 138, 116, 0.35);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--trim-muted);
+  border: 2px solid var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-yellow);
+}
+
+/* Плавное раскрытие <details> в FAQ */
+.faq-details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size 320ms var(--ease-gallery),
+    opacity 220ms ease,
+    content-visibility 320ms allow-discrete;
+}
+
+.faq-details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.faq-details summary {
+  list-style: none;
+}
+
+.faq-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-details[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+/* Мягкое проявление секций при прокрутке */
+.gallery-reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 560ms var(--ease-gallery),
+    transform 560ms var(--ease-gallery);
+}
+
+.gallery-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Ссылка быстрого перехода к контенту для клавиатуры */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  background-color: var(--accent-yellow);
+  color: var(--bg-dark);
+  border: 1px solid var(--bg-dark);
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .faq-details::details-content {
+    transition: none;
+  }
+
+  .gallery-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

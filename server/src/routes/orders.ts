@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../lib/errors';
+import { restoreOrderStock } from '../lib/orderStock';
 import { prisma } from '../lib/prisma';
 import { toId } from '../lib/serialize';
 import { type AuthenticatedRequest, optionalAuth, requireAuth } from '../middleware/auth';
@@ -196,6 +197,61 @@ ordersRouter.get('/orders/my', requireAuth, async (req: AuthenticatedRequest, re
         };
       }),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+ordersRouter.post('/orders/:id/cancel', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const rawId = req.params.id;
+    if (!/^\d+$/.test(rawId)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Некорректный идентификатор заказа');
+    }
+    const orderId = BigInt(rawId);
+    if (orderId <= 0n || orderId > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Некорректный идентификатор заказа');
+    }
+
+    const userId = BigInt(req.auth!.userId);
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { id: true, userId: true, status: true },
+      });
+
+      if (!existing) {
+        throw new AppError(404, 'NOT_FOUND', 'Заказ не найден');
+      }
+
+      if (existing.userId !== userId) {
+        throw new AppError(403, 'FORBIDDEN', 'Нельзя отменить чужой заказ');
+      }
+
+      if (existing.status !== 'received') {
+        throw new AppError(
+          409,
+          'CONFLICT',
+          'Отменить заказ самостоятельно можно только пока он в статусе «Принят»',
+        );
+      }
+
+      const updated = await tx.order.updateMany({
+        where: { id: orderId, userId, status: 'received' },
+        data: { status: 'cancelled' },
+      });
+
+      if (updated.count === 0) {
+        throw new AppError(409, 'CONFLICT', 'Статус заказа уже изменился, обновите страницу');
+      }
+
+      await restoreOrderStock(tx, orderId);
+
+      return { id: toId(orderId), status: 'cancelled' as const };
+    });
+
+    res.json({ order: cancelled });
   } catch (err) {
     next(err);
   }

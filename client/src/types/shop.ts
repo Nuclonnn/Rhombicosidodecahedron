@@ -1,5 +1,5 @@
 export type UserRole = 'customer' | 'manager' | 'admin';
-export type OrderStatus = 'received' | 'printing' | 'ready' | 'issued';
+export type OrderStatus = 'received' | 'printing' | 'ready' | 'issued' | 'cancelled';
 export type CustomRequestStatus = 'new' | 'quoted' | 'in_progress' | 'done';
 
 export interface Category {

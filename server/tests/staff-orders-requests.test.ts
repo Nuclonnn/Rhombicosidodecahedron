@@ -10,6 +10,7 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 let createdRequestId: bigint | null = null;
 let modifiedOrder: { id: bigint; originalStatus: string } | null = null;
 let modifiedVariant: { id: bigint; originalStock: number } | null = null;
+let cancelTestOrderId: bigint | null = null;
 
 describe('Staff API auth guards', () => {
   it('returns 401 for unauthenticated access to /api/staff/orders', async () => {
@@ -35,6 +36,10 @@ describe.skipIf(!hasDb)('Staff orders, requests and stock API (PostgreSQL)', () 
     }
     if (createdRequestId) {
       await prisma.customRequest.deleteMany({ where: { id: createdRequestId } });
+    }
+    if (cancelTestOrderId) {
+      await prisma.orderItem.deleteMany({ where: { orderId: cancelTestOrderId } });
+      await prisma.order.deleteMany({ where: { id: cancelTestOrderId } });
     }
   });
 
@@ -122,5 +127,70 @@ describe.skipIf(!hasDb)('Staff orders, requests and stock API (PostgreSQL)', () 
       .send({ stock: variant!.stock + 2 });
     expect(stockRes.status).toBe(200);
     expect(stockRes.body.variant.stock).toBe(variant!.stock + 2);
+  });
+
+  it('allows manager to cancel printing order, restores stock, and locks cancelled status', async () => {
+    const customer = request.agent(app);
+    await customer.post('/api/auth/enter').send({
+      email: 'customer@demo.ru',
+      password: 'demo1234',
+    });
+
+    const variant = await prisma.productVariant.findFirstOrThrow({
+      where: { stock: { gte: 2 }, product: { isActive: true } },
+      orderBy: { id: 'asc' },
+    });
+    const initialStock = variant.stock;
+
+    const createRes = await customer.post('/api/orders').send({
+      contactEmail: 'customer@demo.ru',
+      customerName: 'Алексей Смирнов',
+      phone: '+7 912 000-11-22',
+      deliveryMethodCode: 'pickup',
+      items: [{ variantId: Number(variant.id), quantity: 2 }],
+    });
+    expect(createRes.status).toBe(201);
+    const orderId = createRes.body.order.id as number;
+    cancelTestOrderId = BigInt(orderId);
+
+    const manager = request.agent(app);
+    await manager.post('/api/auth/enter').send({
+      email: 'manager@demo.ru',
+      password: 'demo1234',
+    });
+
+    const toPrinting = await manager
+      .patch(`/api/staff/orders/${orderId}/status`)
+      .send({ status: 'printing' });
+    expect(toPrinting.status).toBe(200);
+
+    // Покупатель уже не может отменить заказ в статусе printing
+    const buyerCancel = await customer.post(`/api/orders/${orderId}/cancel`);
+    expect(buyerCancel.status).toBe(409);
+
+    // Менеджер отменяет заказ -> остаток возвращается
+    const staffCancel = await manager
+      .patch(`/api/staff/orders/${orderId}/status`)
+      .send({ status: 'cancelled' });
+    expect(staffCancel.status).toBe(200);
+    expect(staffCancel.body.order.status).toBe('cancelled');
+
+    const restored = await prisma.productVariant.findUniqueOrThrow({
+      where: { id: variant.id },
+      select: { stock: true },
+    });
+    expect(restored.stock).toBe(initialStock);
+
+    // Из cancelled переход в любой другой статус запрещён
+    const reopen = await manager
+      .patch(`/api/staff/orders/${orderId}/status`)
+      .send({ status: 'ready' });
+    expect(reopen.status).toBe(409);
+
+    // Выданный заказ (id=1) тоже нельзя отменить
+    const cancelIssued = await manager
+      .patch('/api/staff/orders/1/status')
+      .send({ status: 'cancelled' });
+    expect(cancelIssued.status).toBe(409);
   });
 });

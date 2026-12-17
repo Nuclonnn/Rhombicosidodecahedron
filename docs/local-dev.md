@@ -17,6 +17,8 @@ PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhomb
 PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R1/002_seed.sql
 PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R2/001_migration.sql
 PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R3/001_migration.sql
+PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R4/001_migration.sql
+PGPASSWORD=rhombicosi_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U rhombicosi -d rhombicosi -f db/R5/001_migration.sql
 ```
 
 *(В Windows PowerShell вместо префикса `PGPASSWORD=...` предварительно задайте `$env:PGPASSWORD="rhombicosi_dev_password"`.)*

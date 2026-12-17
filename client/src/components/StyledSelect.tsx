@@ -12,6 +12,7 @@ interface StyledSelectProps<T extends string = string> {
   options: SelectOption<T>[];
   onChange: (value: T) => void;
   tone?: 'dark' | 'light';
+  compact?: boolean;
   disabled?: boolean;
 }
 
@@ -21,6 +22,7 @@ export function StyledSelect<T extends string = string>({
   options,
   onChange,
   tone = 'dark',
+  compact = false,
   disabled = false,
 }: StyledSelectProps<T>) {
   const [open, setOpen] = useState(false);
@@ -121,13 +123,17 @@ export function StyledSelect<T extends string = string>({
   const activeOptionId = open && options[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   return (
-    <div ref={containerRef} className="relative flex flex-col gap-1.5">
+    <div ref={containerRef} className={`relative flex flex-col ${compact ? 'gap-1' : 'gap-1.5'}`}>
       <span
         id={labelId}
         className={
-          isLight
-            ? 'text-xs font-semibold uppercase tracking-wider text-[#22241C]'
-            : 'text-xs font-semibold uppercase tracking-wider text-[#E1E0C3]'
+          compact
+            ? isLight
+              ? 'text-[11px] font-bold text-[#181913]'
+              : 'text-[11px] font-bold text-[#E1E0C3]'
+            : isLight
+              ? 'text-xs font-semibold uppercase tracking-wider text-[#22241C]'
+              : 'text-xs font-semibold uppercase tracking-wider text-[#E1E0C3]'
         }
       >
         {label}
@@ -145,8 +151,8 @@ export function StyledSelect<T extends string = string>({
         onKeyDown={handleKeyDown}
         className={
           isLight
-            ? 'flex min-w-52 items-center justify-between gap-3 border border-[#181913] bg-[#F5F4EA] px-3.5 py-2.5 text-left text-sm font-medium text-[#181913] disabled:cursor-not-allowed disabled:opacity-60'
-            : 'flex min-w-52 items-center justify-between gap-3 border border-[#8B8A74] bg-[#22241C] px-3.5 py-2.5 text-left text-sm font-medium text-[#F5F4EA] hover:border-[#FDE844] disabled:cursor-not-allowed disabled:opacity-60'
+            ? `flex ${compact ? 'min-h-[42px] min-w-44 py-2' : 'min-w-52 py-2.5'} items-center justify-between gap-3 border border-[#181913] bg-[#F5F4EA] px-3.5 text-left text-sm font-medium text-[#181913] disabled:cursor-not-allowed disabled:opacity-60`
+            : `flex ${compact ? 'min-h-[42px] min-w-44 py-2' : 'min-w-52 py-2.5'} items-center justify-between gap-3 border border-[#8B8A74] bg-[#22241C] px-3.5 text-left text-sm font-medium text-[#F5F4EA] hover:border-[#FDE844] disabled:cursor-not-allowed disabled:opacity-60`
         }
       >
         <span id={valueId}>{selectedOption?.label ?? ''}</span>

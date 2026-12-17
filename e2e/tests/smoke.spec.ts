@@ -190,6 +190,34 @@ test('главная страница, каталог и карточка мод
   expect(consoleErrors).toEqual([]);
 });
 
+test('ссылка на панель сотрудника скрыта для гостя и покупателя и видна сотруднику', async ({
+  page,
+}) => {
+  await mockApi(page, null);
+  await page.goto('/');
+  await expect(page.locator('a[href="/staff"]')).toHaveCount(0);
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await mockApi(page, {
+    id: 1,
+    email: 'customer@demo.ru',
+    name: 'Алексей Смирнов',
+    role: 'customer',
+  });
+  await page.goto('/');
+  await expect(page.locator('a[href="/staff"]')).toHaveCount(0);
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await mockApi(page, {
+    id: 2,
+    email: 'manager@demo.ru',
+    name: 'Ольга Менеджер',
+    role: 'manager',
+  });
+  await page.goto('/');
+  await expect(page.locator('header a[href="/staff"]')).toBeVisible();
+});
+
 test('ключевые маршруты и вкладки /staff рендерятся без нативных select и placeholder', async ({
   page,
 }) => {

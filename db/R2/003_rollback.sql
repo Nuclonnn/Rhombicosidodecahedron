@@ -1,11 +1,20 @@
--- Безопасный откат R2 -> R1 (выполняется только если нет курьерских заказов)
+-- Безопасный откат R2 -> R1 (останавливается, если есть зависимые таблицы R3 или данные R2)
 
 BEGIN;
 
 DO $$
 BEGIN
+  IF to_regclass('public.custom_requests') IS NOT NULL
+     OR to_regclass('public.reviews') IS NOT NULL THEN
+    RAISE EXCEPTION 'Откат R2 остановлен: сначала выполните откат R3 (custom_requests / reviews)';
+  END IF;
+
   IF EXISTS (SELECT 1 FROM orders WHERE delivery_method_code <> 'pickup') THEN
     RAISE EXCEPTION 'Откат R2 остановлен: в orders есть курьерские заказы, их данные будут потеряны';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM favourites) OR EXISTS (SELECT 1 FROM users) THEN
+    RAISE EXCEPTION 'Откат R2 остановлен: в users или favourites есть данные, они будут потеряны';
   END IF;
 END $$;
 

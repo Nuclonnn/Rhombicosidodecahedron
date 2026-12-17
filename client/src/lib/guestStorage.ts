@@ -11,6 +11,7 @@ export interface StorageLike {
 
 export const GUEST_CART_KEY = 'rhombicosi:guest-cart';
 export const GUEST_FAVOURITES_KEY = 'rhombicosi:guest-favourites';
+export const CART_UPDATED_EVENT = 'rhombicosi:cart-updated';
 
 function getDefaultStorage(): StorageLike | null {
   if (typeof window === 'undefined' || !window.localStorage) {
@@ -62,6 +63,13 @@ export function saveGuestCart(
     return;
   }
   storage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+  if (typeof window !== 'undefined' && storage === getDefaultStorage()) {
+    window.dispatchEvent(new Event(CART_UPDATED_EVENT));
+  }
+}
+
+export function countCartItems(items: GuestCartItem[]): number {
+  return items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 export function upsertGuestCartItem(

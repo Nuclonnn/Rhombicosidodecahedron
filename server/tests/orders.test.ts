@@ -25,13 +25,14 @@ describe('orders validation', () => {
 describe.runIf(hasDb)('orders API and stock transaction (PostgreSQL)', () => {
   let createdOrderId: number | null = null;
   let deductedVariantId: number | null = null;
+  let stockRestored = false;
 
   afterAll(async () => {
     if (createdOrderId) {
       await prisma.orderItem.deleteMany({ where: { orderId: BigInt(createdOrderId) } });
       await prisma.order.deleteMany({ where: { id: BigInt(createdOrderId) } });
     }
-    if (deductedVariantId) {
+    if (deductedVariantId && !stockRestored) {
       await prisma.productVariant.update({
         where: { id: BigInt(deductedVariantId) },
         data: { stock: { increment: 1 } },
@@ -87,5 +88,32 @@ describe.runIf(hasDb)('orders API and stock transaction (PostgreSQL)', () => {
     const myOrders = await agent.get('/api/orders/my');
     expect(myOrders.status).toBe(200);
     expect(myOrders.body.orders.some((o: { id: number }) => o.id === okRes.body.order.id)).toBe(true);
+
+    // Покупатель отменяет свой заказ в статусе received -> остаток возвращается
+    const cancelRes = await agent.post(`/api/orders/${okRes.body.order.id}/cancel`);
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.order.status).toBe('cancelled');
+    stockRestored = true;
+
+    const afterCancel = await prisma.productVariant.findUnique({
+      where: { id: BigInt(lowStockVariant.id) },
+      select: { stock: true },
+    });
+    expect(afterCancel?.stock).toBe(1);
+
+    // Повторная отмена отклоняется (409 CONFLICT), остаток не удваивается
+    const dupCancel = await agent.post(`/api/orders/${okRes.body.order.id}/cancel`);
+    expect(dupCancel.status).toBe(409);
+    expect(dupCancel.body.error.code).toBe('CONFLICT');
+
+    const afterDup = await prisma.productVariant.findUnique({
+      where: { id: BigInt(lowStockVariant.id) },
+      select: { stock: true },
+    });
+    expect(afterDup?.stock).toBe(1);
+
+    // Заказ в статусе issued отменить нельзя
+    const issuedCancel = await agent.post('/api/orders/1/cancel');
+    expect(issuedCancel.status).toBe(409);
   });
 });

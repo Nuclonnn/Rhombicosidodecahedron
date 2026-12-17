@@ -2,21 +2,24 @@ import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { AppError } from '../lib/errors';
+import { restoreOrderStock } from '../lib/orderStock';
 import { prisma } from '../lib/prisma';
 import { toId } from '../lib/serialize';
 import { requireAuth, requireRole } from '../middleware/auth';
 
 const ORDER_STATUS_SEQUENCE = ['received', 'printing', 'ready', 'issued'] as const;
-type OrderStatus = (typeof ORDER_STATUS_SEQUENCE)[number];
+const ORDER_STATUS_VALUES = [...ORDER_STATUS_SEQUENCE, 'cancelled'] as const;
+type OrderStatus = (typeof ORDER_STATUS_VALUES)[number];
+type ActiveOrderStatus = (typeof ORDER_STATUS_SEQUENCE)[number];
 
 const REQUEST_STATUS_VALUES = ['new', 'quoted', 'in_progress', 'done'] as const;
 
 const orderStatusQuerySchema = z.object({
-  status: z.enum(ORDER_STATUS_SEQUENCE).optional(),
+  status: z.enum(ORDER_STATUS_VALUES).optional(),
 });
 
 const patchOrderStatusSchema = z.object({
-  status: z.enum(ORDER_STATUS_SEQUENCE, {
+  status: z.enum(ORDER_STATUS_VALUES, {
     errorMap: () => ({ message: 'Неизвестный статус заказа' }),
   }),
 });
@@ -145,11 +148,14 @@ function isOrderTransitionAllowed(current: OrderStatus, next: OrderStatus): bool
   if (current === next) {
     return true;
   }
-  if (current === 'issued') {
+  if (current === 'issued' || current === 'cancelled') {
     return false;
   }
-  const currentIndex = ORDER_STATUS_SEQUENCE.indexOf(current);
-  const nextIndex = ORDER_STATUS_SEQUENCE.indexOf(next);
+  if (next === 'cancelled') {
+    return true;
+  }
+  const currentIndex = ORDER_STATUS_SEQUENCE.indexOf(current as ActiveOrderStatus);
+  const nextIndex = ORDER_STATUS_SEQUENCE.indexOf(next as ActiveOrderStatus);
   return Math.abs(nextIndex - currentIndex) === 1;
 }
 
@@ -283,17 +289,44 @@ staffRouter.patch('/staff/orders/:id/status', async (req, res, next) => {
       const message =
         currentStatus === 'issued'
           ? 'Выданный заказ нельзя перевести в другой статус'
-          : 'Статус заказа можно переводить только на соседний шаг';
+          : currentStatus === 'cancelled'
+            ? 'Отменённый заказ нельзя перевести в другой статус'
+            : 'Статус заказа можно переводить только на соседний шаг (или отменить)';
       throw new AppError(409, 'CONFLICT', message);
     }
 
-    const result = await prisma.order.updateMany({
-      where: { id: orderId, status: currentStatus },
-      data: { status: nextStatus },
-    });
+    if (currentStatus !== nextStatus) {
+      if (nextStatus === 'cancelled') {
+        await prisma.$transaction(async (tx) => {
+          const result = await tx.order.updateMany({
+            where: { id: orderId, status: currentStatus },
+            data: { status: 'cancelled' },
+          });
 
-    if (result.count === 0) {
-      throw new AppError(409, 'CONFLICT', 'Статус заказа был изменён другим сотрудником, обновите список');
+          if (result.count === 0) {
+            throw new AppError(
+              409,
+              'CONFLICT',
+              'Статус заказа был изменён другим сотрудником, обновите список',
+            );
+          }
+
+          await restoreOrderStock(tx, orderId);
+        });
+      } else {
+        const result = await prisma.order.updateMany({
+          where: { id: orderId, status: currentStatus },
+          data: { status: nextStatus },
+        });
+
+        if (result.count === 0) {
+          throw new AppError(
+            409,
+            'CONFLICT',
+            'Статус заказа был изменён другим сотрудником, обновите список',
+          );
+        }
+      }
     }
 
     res.json({
