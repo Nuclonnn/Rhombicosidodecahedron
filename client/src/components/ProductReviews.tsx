@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { FacetDivider } from './FacetDivider';
 import { StyledSelect, type SelectOption } from './StyledSelect';
 import { useAuth } from '../context/useAuth';
 import { apiFetch } from '../lib/api';
@@ -83,97 +84,123 @@ export function ProductReviews({ slug }: ProductReviewsProps) {
   }
 
   return (
-    <section aria-labelledby="reviews-heading" className="mt-14 border-t border-[#8B8A74]/50 pt-10">
-      <h2 id="reviews-heading" className="font-display text-xl font-extrabold text-[#F5F4EA] sm:text-2xl">
-        Отзывы покупателей ({reviews.length})
-      </h2>
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-4">
-          {loading && <p className="text-sm text-[#E1E0C3]">Загружаем отзывы...</p>}
-          {loadError && (
-            <p role="alert" className="border border-red-400 bg-red-950/40 p-4 text-xs text-red-200">
-              {loadError}
-            </p>
-          )}
-          {!loading && !loadError && reviews.length === 0 && (
-            <p className="border border-[#8B8A74]/50 bg-[#22241C] p-5 text-sm text-[#E1E0C3]">
-              Отзывов на эту модель пока нет.
-            </p>
-          )}
-
-          {reviews.map((review) => (
-            <article key={review.id} className="border border-[#8B8A74]/60 bg-[#22241C] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-bold text-[#F5F4EA]">{review.authorName}</span>
-                  {review.verifiedPurchase && (
-                    <span className="inline-flex items-center gap-1 border border-[#FDE844] bg-[#FDE844] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#181913]">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Покупка подтверждена
-                    </span>
-                  )}
-                </div>
-                <span className="font-display text-sm font-bold text-[#FDE844]">
-                  {review.rating} / 5
-                </span>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[#E1E0C3]">{review.comment}</p>
-            </article>
-          ))}
+    <section aria-labelledby="reviews-heading" className="bg-[#22241C] py-14 sm:py-18">
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <h2
+            id="reviews-heading"
+            className="font-display text-xl font-bold text-[#F5F4EA] sm:text-2xl"
+          >
+            Отзывы покупателей
+          </h2>
+          <span className="border border-[#8B8A74]/60 bg-[#181913] px-3 py-1 text-xs font-bold text-[#FDE844] tabular-nums">
+            {reviews.length}
+          </span>
         </div>
 
-        <div className="h-fit border border-[#8B8A74] bg-[#22241C] p-6">
-          <h3 className="font-display text-base font-bold text-[#F5F4EA]">Оставить отзыв</h3>
-          {!user ? (
-            <p className="mt-4 text-sm leading-relaxed text-[#E1E0C3]">
-              Отзывы могут оставлять вошедшие покупатели. Перейдите в{' '}
-              <Link to="/account" className="font-bold text-[#FDE844] underline">
-                личный кабинет
-              </Link>
-              , чтобы войти или зарегистрироваться.
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <StyledSelect
-                label="Оценка"
-                value={rating}
-                options={RATING_OPTIONS}
-                onChange={setRating}
-              />
+        <FacetDivider variant="dark-rule" className="mt-4 mb-8" />
 
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="review-comment"
-                  className="text-xs font-semibold uppercase tracking-wider text-[#E1E0C3]"
-                >
-                  Комментарий о качестве печати и подготовке
-                </label>
-                <textarea
-                  id="review-comment"
-                  rows={4}
-                  maxLength={1500}
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  className="border border-[#8B8A74] bg-[#181913] p-3 text-sm text-[#F5F4EA]"
-                />
-              </div>
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            {loading && <p className="text-sm text-[#E1E0C3]">Загружаем отзывы...</p>}
+            {loadError && (
+              <p role="alert" className="border border-[#FF7A59] bg-[#311E19] p-4 text-sm text-[#F5F4EA]">
+                {loadError}
+              </p>
+            )}
+            {!loading && !loadError && reviews.length === 0 && (
+              <p className="border border-[#8B8A74]/60 bg-[#181913] p-6 text-sm text-[#B7B69E]">
+                Отзывов на эту модель пока нет.
+              </p>
+            )}
 
-              {formError && (
-                <p role="alert" className="text-xs font-semibold text-red-300">
-                  {formError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="chamfer-corner bg-[#FDE844] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#181913] hover:bg-[#C8B72A] disabled:opacity-50"
+            {reviews.map((review) => (
+              <article
+                key={review.id}
+                className={`border border-[#8B8A74]/60 bg-[#181913] p-5 sm:p-6 ${
+                  review.verifiedPurchase ? 'border-l-4 border-l-[#FDE844]' : ''
+                }`}
               >
-                {submitting ? 'Отправляем...' : 'Опубликовать отзыв'}
-              </button>
-            </form>
-          )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-semibold text-[#F5F4EA]">{review.authorName}</span>
+                    {review.verifiedPurchase && (
+                      <span className="inline-flex items-center gap-1 bg-[#FDE844] px-2.5 py-0.5 text-xs font-bold text-[#181913]">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Покупка подтверждена
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-display text-sm font-bold text-[#FDE844] tabular-nums">
+                    {review.rating} / 5
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-[#E1E0C3]">{review.comment}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="relative h-fit lg:sticky lg:top-24 lg:col-span-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-2 -bottom-2 top-2 left-2 hidden border border-[#8B8A74]/50 sm:block"
+            />
+            <div className="relative border border-[#8B8A74] bg-[#181913]">
+              <div className="flex h-1.5 w-full" aria-hidden="true">
+                <span className="h-full flex-1 bg-[#FDE844]" />
+                <span className="h-full w-1/3 bg-[#C8B72A]" />
+              </div>
+              <div className="p-6">
+                <h3 className="font-display text-base font-bold text-[#F5F4EA]">Оставить отзыв</h3>
+                {!user ? (
+                  <p className="mt-4 text-sm leading-relaxed text-[#E1E0C3]">
+                    Отзывы могут оставлять вошедшие покупатели. Перейдите в{' '}
+                    <Link to="/account" className="font-semibold text-[#FDE844] underline">
+                      личный кабинет
+                    </Link>
+                    , чтобы войти или зарегистрироваться.
+                  </p>
+                ) : (
+                  <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+                    <StyledSelect
+                      label="Оценка"
+                      value={rating}
+                      options={RATING_OPTIONS}
+                      onChange={setRating}
+                    />
+
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="review-comment" className="text-xs font-semibold text-[#E1E0C3]">
+                        Комментарий о качестве печати и подготовке
+                      </label>
+                      <textarea
+                        id="review-comment"
+                        rows={4}
+                        maxLength={1500}
+                        value={comment}
+                        onChange={(event) => setComment(event.target.value)}
+                        className="border border-[#8B8A74] bg-[#22241C] p-3 text-sm text-[#F5F4EA] focus:border-[#FDE844]"
+                      />
+                    </div>
+
+                    {formError && (
+                      <p role="alert" className="text-xs font-semibold text-[#FF7A59]">
+                        {formError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="clip-chamfer-tr w-full bg-[#FDE844] px-5 py-3 text-sm font-bold text-[#181913] transition-colors hover:bg-[#C8B72A] disabled:opacity-50"
+                    >
+                      {submitting ? 'Отправляем...' : 'Опубликовать отзыв'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

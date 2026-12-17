@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | `GET /api/health` | Все | Проверка доступности сервера (`{ "status": "ok" }`) |
 | `POST /api/auth/enter` | Все | Единый вход или регистрация по `{ email, password, guestFavourites? }` (почта нормализуется, пароль от 6 символов). При неверном пароле — `401 INVALID_CREDENTIALS`. При успехе привязывает гостевые заказы/заявки, переносит избранное и возвращает `{ user, isNewUser, migrated: { orders, customRequests, favourites } }` |
-| `GET /api/auth/me` | Вошедшие | Возвращает текущего пользователя (`id`, `email`, `name`, `role`) |
+| `GET /api/auth/me` | Все | Возвращает текущего пользователя (`id`, `email`, `name`, `role`) или `{ user: null }` для гостя |
 | `POST /api/auth/logout` | Все | Очищает cookie сессии (идемпотентно) |
 
 ### Каталог и отзывы
@@ -60,6 +60,7 @@
 | `DELETE /api/favourites/:productId` | Вошедшие | Убрать модель из избранного |
 | `POST /api/orders` | Гость и вошедшие | Оформление заказа (`contactEmail`, `customerName`, `phone`, `deliveryMethodCode`, `deliveryAddress?`, `items`). Цены и доставка берутся из БД; в одной транзакции проверяется и списывается остаток `stock` |
 | `GET /api/orders/my` | Вошедшие | Заказы текущего пользователя (включая привязанные гостевые) с вычисленным `totalRub` |
+| `POST /api/orders/:id/cancel` | Вошедшие | Отмена собственного заказа в статусе `received` с возвратом остатков в транзакции |
 | `POST /api/custom-requests` | Гость и вошедшие | Отправка заявки на печать/моделирование (файл `.stl/.obj/.3mf/.zip` до 20 МБ или ссылка, описание, `contactEmail`) |
 | `GET /api/custom-requests/my` | Вошедшие | Кастомные заявки пользователя вместе с оценкой `quotedPriceRub` и `staffNote` |
 
@@ -68,7 +69,7 @@
 | Метод и путь | Роли | Назначение |
 | --- | --- | --- |
 | `GET /api/staff/orders` | `manager`, `admin` | Список всех заказов (фильтр по `status`) |
-| `PATCH /api/staff/orders/:id/status` | `manager`, `admin` | Смена статуса заказа (`received` → `printing` → `ready` → `issued`) |
+| `PATCH /api/staff/orders/:id/status` | `manager`, `admin` | Смена статуса заказа (`received` → `printing` → `ready` → `issued`, либо `cancelled` до выдачи с возвратом остатков) |
 | `GET /api/staff/custom-requests` | `manager`, `admin` | Список всех кастомных заявок |
 | `PATCH /api/staff/custom-requests/:id` | `manager`, `admin` | Обновление статуса, цены `quotedPriceRub` и комментария `staffNote` |
 | `PATCH /api/staff/variants/:id/stock` | `manager`, `admin` | Обновление остатка по варианту модели |
@@ -219,3 +220,5 @@ erDiagram
 | **R1** | `categories`, `materials`, `products`, `product_variants`, `orders`, `order_items` (самовывоз для гостей) | `NOT NULL`, `btrim(...) <> ''`, `CHECK (stock >= 0, price_rub > 0, quantity > 0)`, `UNIQUE (product_id, scale_mm, is_primed)`, `PK (order_id, variant_id)`, `ON DELETE RESTRICT` | Транзакция оформления заказа и откат `ROLLBACK` при нехватке остатка; пустые строки, несуществующие FK, запрет удаления товара с историей, дубль варианта |
 | **R2** | `users`, `delivery_methods`, `favourites`; расширение `orders` (`user_id`, `delivery_method_code`, `delivery_address`, `delivery_rub`) и привязка гостевых заказов | `UNIQUE (email)`, `PK (user_id, product_id)`, `CHECK` соответствия `delivery_method_code` и `delivery_address`, `ON DELETE RESTRICT` для истории (`ON DELETE CASCADE` на `favourites.user_id`) | Сохранность старых заказов R1 после миграции, привязка гостевого заказа по почте, курьер без адреса и самовывоз с адресом, дубль в избранном, откат миграции |
 | **R3** | `custom_requests`, `reviews`, представление `v_product_reviews` (флаг `verified_purchase`) | `CHECK` (файл или ссылка обязательны; при статусе оценки цена `> 0`), `CHECK (rating BETWEEN 1 AND 5)`, `UNIQUE (product_id, user_id)` | Заявка без файла и ссылки, перевод в `quoted` без цены, оценка вне `1–5`, второй отзыв на ту же модель, расчёт `verified_purchase` в `v_product_reviews`, регрессия R1/R2 и откат |
+
+*(Поверх основных трёх релизов в `db/` также лежат дополнительные миграции `R4` — расширение каталога до 24 моделей и фото — и `R5` — статус отмены `cancelled` и правки индексов/ограничений.)*

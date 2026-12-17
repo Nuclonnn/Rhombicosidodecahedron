@@ -11,7 +11,7 @@ on:
 
 jobs:
   db-checks:
-    name: SQL R1 -> R2 -> R3
+    name: SQL R1 -> R2 -> R3 -> R4 -> R5
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -43,6 +43,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R2/002_checks.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/001_migration.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/002_checks.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R4/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R4/002_checks.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R5/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R5/002_checks.sql
 
   server-checks:
     name: Server lint, typecheck, test, build
@@ -79,6 +83,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R1/002_seed.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R2/001_migration.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R3/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R4/001_migration.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U rhombicosi -d rhombicosi -f db/R5/001_migration.sql
 
       - name: Install server dependencies
         working-directory: server

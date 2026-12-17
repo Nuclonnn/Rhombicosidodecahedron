@@ -124,7 +124,11 @@ export function StaffOrdersTab() {
           return (
             <article
               key={order.id}
-              className="border border-[#181913] bg-[#F5F4EA] p-5 text-[#181913]"
+              className={`border bg-[#F5F4EA] p-5 text-[#181913] ${
+                order.status === 'cancelled'
+                  ? 'border-[#8B8A74] opacity-75'
+                  : 'border-[#181913]'
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#8B8A74] pb-4">
                 <div>
@@ -141,7 +145,7 @@ export function StaffOrdersTab() {
                   label="Статус заказа"
                   value={order.status}
                   options={allowedOptions}
-                  disabled={savingId === order.id}
+                  disabled={savingId === order.id || allowedOptions.length <= 1}
                   onChange={(next) => {
                     if (next !== order.status) {
                       void handleStatusChange(order.id, next);

@@ -16,6 +16,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R1/001_schema.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R1/002_seed.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R2/001_migration.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R3/001_migration.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R4/001_migration.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/R5/001_migration.sql
 ```
 
 3. Не запускайте `prisma db push` поверх базы: схема, `CHECK`-ограничения и представление `v_product_reviews` ведутся в `db/R1..R3/`.

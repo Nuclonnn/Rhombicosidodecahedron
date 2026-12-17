@@ -5,9 +5,18 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   printing: 'Печатается',
   ready: 'Готов к выдаче',
   issued: 'Выдан',
+  cancelled: 'Отменён',
 };
 
-export const ORDER_STATUS_SEQUENCE: OrderStatus[] = ['received', 'printing', 'ready', 'issued'];
+const ACTIVE_ORDER_STEPS: OrderStatus[] = ['received', 'printing', 'ready', 'issued'];
+
+export const ORDER_STATUS_SEQUENCE: OrderStatus[] = [
+  'received',
+  'printing',
+  'ready',
+  'issued',
+  'cancelled',
+];
 
 export const REQUEST_STATUS_LABELS: Record<CustomRequestStatus, string> = {
   new: 'Новая',
@@ -17,17 +26,22 @@ export const REQUEST_STATUS_LABELS: Record<CustomRequestStatus, string> = {
 };
 
 export function getAllowedNextOrderStatuses(current: OrderStatus): OrderStatus[] {
-  const index = ORDER_STATUS_SEQUENCE.indexOf(current);
-  if (index === -1 || current === 'issued') {
-    return ['issued'];
+  if (current === 'issued' || current === 'cancelled') {
+    return [current];
+  }
+
+  const index = ACTIVE_ORDER_STEPS.indexOf(current);
+  if (index === -1) {
+    return [current];
   }
 
   const allowed: OrderStatus[] = [current];
   if (index > 0) {
-    allowed.unshift(ORDER_STATUS_SEQUENCE[index - 1]);
+    allowed.unshift(ACTIVE_ORDER_STEPS[index - 1]);
   }
-  if (index < ORDER_STATUS_SEQUENCE.length - 1) {
-    allowed.push(ORDER_STATUS_SEQUENCE[index + 1]);
+  if (index < ACTIVE_ORDER_STEPS.length - 1) {
+    allowed.push(ACTIVE_ORDER_STEPS[index + 1]);
   }
+  allowed.push('cancelled');
   return allowed;
 }
